@@ -1,0 +1,205 @@
+const express = require("express");
+const cors = require("cors");
+
+const app = express();
+const PORT = 5000;
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// In-memory data
+const users = [];
+let posts = [];
+
+// Home Route
+app.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Blog API Running Successfully"
+  });
+});
+
+// Register User
+app.post("/api/register", (req, res) => {
+  const { username, email, password } = req.body;
+
+  if (!username || !email || !password) {
+    return res.status(400).json({
+      success: false,
+      message: "All fields are required"
+    });
+  }
+
+  const existingUser = users.find(
+    (user) => user.email === email
+  );
+
+  if (existingUser) {
+    return res.status(400).json({
+      success: false,
+      message: "Email already exists"
+    });
+  }
+
+  users.push({
+    id: Date.now(),
+    username,
+    email,
+    password
+  });
+
+  res.status(201).json({
+    success: true,
+    message: "User registered successfully"
+  });
+});
+
+// Login User
+app.post("/api/login", (req, res) => {
+  const { email, password } = req.body;
+
+  const user = users.find(
+    (u) => u.email === email && u.password === password
+  );
+
+  if (!user) {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid email or password"
+    });
+  }
+
+  res.json({
+    success: true,
+    message: "Login successful",
+    username: user.username
+  });
+});
+
+// Create Post
+app.post("/api/posts", (req, res) => {
+  const { title, content, author } = req.body;
+
+  if (!title || !content || !author) {
+    return res.status(400).json({
+      success: false,
+      message: "Title, content and author are required"
+    });
+  }
+
+  const post = {
+    id: Date.now(),
+    title,
+    content,
+    author,
+    comments: [],
+    createdAt: new Date()
+  };
+
+  posts.push(post);
+
+  res.status(201).json(post);
+});
+
+// Get All Posts
+app.get("/api/posts", (req, res) => {
+  res.json(posts);
+});
+
+// Get Single Post
+app.get("/api/posts/:id", (req, res) => {
+  const post = posts.find(
+    (p) => p.id === parseInt(req.params.id)
+  );
+
+  if (!post) {
+    return res.status(404).json({
+      success: false,
+      message: "Post not found"
+    });
+  }
+
+  res.json(post);
+});
+
+// Update Post
+app.put("/api/posts/:id", (req, res) => {
+  const post = posts.find(
+    (p) => p.id === parseInt(req.params.id)
+  );
+
+  if (!post) {
+    return res.status(404).json({
+      success: false,
+      message: "Post not found"
+    });
+  }
+
+  post.title = req.body.title || post.title;
+  post.content = req.body.content || post.content;
+
+  res.json({
+    success: true,
+    message: "Post updated successfully",
+    post
+  });
+});
+
+// Add Comment
+app.post("/api/posts/:id/comments", (req, res) => {
+  const post = posts.find(
+    (p) => p.id === parseInt(req.params.id)
+  );
+
+  if (!post) {
+    return res.status(404).json({
+      success: false,
+      message: "Post not found"
+    });
+  }
+
+  const comment = {
+    id: Date.now(),
+    username: req.body.username || "Anonymous",
+    text: req.body.text || "",
+    createdAt: new Date()
+  };
+
+  post.comments.push(comment);
+
+  res.status(201).json({
+    success: true,
+    comment
+  });
+});
+
+// Delete Post
+app.delete("/api/posts/:id", (req, res) => {
+  const id = parseInt(req.params.id);
+
+  const postExists = posts.some(
+    (post) => post.id === id
+  );
+
+  if (!postExists) {
+    return res.status(404).json({
+      success: false,
+      message: "Post not found"
+    });
+  }
+
+  posts = posts.filter(
+    (post) => post.id !== id
+  );
+
+  res.json({
+    success: true,
+    message: "Post deleted successfully"
+  });
+});
+
+// Start Server
+app.listen(PORT, () => {
+  console.log(`Server running at http://localhost:${PORT}`);
+});
